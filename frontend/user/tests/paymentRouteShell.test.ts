@@ -28,7 +28,32 @@ test('checkout and payment pages have one root so route transitions cannot stick
     const elements = ast.children.filter((node) => node.type === 1)
     assert.equal(elements.length, 1, `${relativePath} must render a single element root`)
     assert.equal(elements[0]?.tag, 'div')
-    assert.match(template, /PaymentProtectionDialog/)
+    assert.equal(template.includes('PaymentProtectionDialog'), false)
+    assert.equal(template.includes('正在检查'), false)
+  }
+})
+
+test('checkout and payment submit straight into the order or payment request', () => {
+  const checkout = readFileSync(fileURLToPath(new URL('../src/composables/useCheckout.ts', import.meta.url)), 'utf8')
+  const payment = readFileSync(fileURLToPath(new URL('../src/composables/usePayment.ts', import.meta.url)), 'utf8')
+  const quickBuy = readFileSync(fileURLToPath(new URL('../src/components/ProductQuickBuy.vue', import.meta.url)), 'utf8')
+  for (const source of [checkout, payment, quickBuy]) {
+    assert.equal(source.includes('PaymentProtectionDialog'), false)
+    assert.equal(source.includes('protectionOpen'), false)
+    assert.equal(source.includes('protectionStep'), false)
+    assert.equal(source.includes('正在检查，请耐心等待'), false)
+  }
+  assert.match(checkout, /requestProtection\([\s\S]*createAndPay/)
+  assert.match(checkout, /openPaymentPage/)
+  assert.match(payment, /requestProtection\([\s\S]*createPayment/)
+  assert.match(payment, /paymentAPI\.create/)
+  assert.match(quickBuy, /router\.push\('\/checkout\?mode=buynow'\)/)
+  for (const locale of ['zh-CN', 'zh-TW', 'en-US']) {
+    const messages = readFileSync(fileURLToPath(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url)), 'utf8')
+    assert.equal(messages.includes('正在检查，请耐心等待'), false)
+    assert.equal(messages.includes('正在檢查，請耐心等待'), false)
+    assert.equal(messages.includes('Checking, please wait'), false)
+    assert.equal(messages.includes('"steps"'), false)
   }
 })
 

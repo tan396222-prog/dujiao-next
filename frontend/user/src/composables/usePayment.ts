@@ -41,10 +41,7 @@ export function usePayment() {
 
   const loading = ref(true)
   const submitting = ref(false)
-  const protectionOpen = ref(false)
-  const protectionStep = ref(1)
-  const protectionError = ref('')
-  let protectionController: AbortController | null = null
+  let submitController: AbortController | null = null
   const order = ref<any>(null)
   const paymentResult = ref<any>(null)
   const error = ref('')
@@ -1021,24 +1018,18 @@ export function usePayment() {
       return
     }
     submitting.value = true
-    protectionOpen.value = true
-    protectionError.value = ''
-    protectionStep.value = 1
-    protectionController = new AbortController()
+    submitController = new AbortController()
     try {
-      protectionStep.value = 2
       const precheck = await requestProtection({
         authenticated: !isGuest.value,
         bind: 'payment',
-        signal: protectionController.signal,
+        signal: submitController.signal,
       })
       if (precheck.banned) {
-        protectionError.value = t('paymentProtection.limited')
-        error.value = protectionError.value
+        error.value = t('paymentProtection.limited')
         return
       }
-      const requestOptions = { headers: protectionHeaders(precheck.token), signal: protectionController.signal }
-      protectionStep.value = 3
+      const requestOptions = { headers: protectionHeaders(precheck.token), signal: submitController.signal }
       if (isGuest.value) {
         if (!hasGuestAuth.value) {
           error.value = t('payment.guestAuthRequired')
@@ -1090,32 +1081,16 @@ export function usePayment() {
         void captureCurrentPayment({ silent: true })
         await loadWallet()
       }
-      protectionStep.value = 4
       window.scrollTo({ top: 0, behavior: 'smooth' })
       if (shouldAutoOpenPaymentLink(paymentResult.value)) {
         openPayLinkInCompatibleWindow(true)
       }
-      protectionOpen.value = false
     } catch (err: any) {
-      if (protectionController?.signal.aborted) return
+      if (submitController?.signal.aborted) return
       error.value = err.message || t('payment.createFailed')
-      protectionError.value = error.value
     } finally {
       submitting.value = false
-      if (!protectionError.value) protectionOpen.value = false
     }
-  }
-
-  const cancelProtection = () => {
-    protectionController?.abort()
-    protectionOpen.value = false
-    protectionError.value = ''
-    submitting.value = false
-  }
-
-  const retryProtection = () => {
-    protectionError.value = ''
-    void performPayment()
   }
 
   const handlePayment = debounceAsync(performPayment, 200)
@@ -1408,7 +1383,7 @@ export function usePayment() {
   })
 
   onUnmounted(() => {
-    protectionController?.abort()
+    submitController?.abort()
     stopPolling()
     stopCountdown()
     if (redirectTimer.value) {
@@ -1532,12 +1507,6 @@ export function usePayment() {
     restoreCachedPayment,
     handleChangePaymentMethod,
     handlePayment,
-    protectionOpen,
-    protectionStep,
-    protectionTotal: 4,
-    protectionError,
-    cancelProtection,
-    retryProtection,
     handleGuestAuthSubmit,
     handleRefresh,
   }

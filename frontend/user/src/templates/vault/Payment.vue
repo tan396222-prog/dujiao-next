@@ -1,6 +1,5 @@
 <template>
   <div class="mx-auto w-full max-w-[1180px] px-6 pb-8">
-    <PaymentProtectionDialog :open="protectionOpen" :step="protectionStep" :total="protectionTotal" :error="protectionError" @cancel="cancelProtection" @retry="retryProtection" />
     <div class="my-5 flex items-start justify-between gap-4">
       <div>
         <h1 class="mb-1.5 text-[32px] font-extrabold">{{ t('payment.title') }}</h1>
@@ -265,7 +264,6 @@ import PaymentAmountBreakdown from '../../components/payment/PaymentAmountBreakd
 import PaymentChannelSelector from '../../components/payment/PaymentChannelSelector.vue'
 import VaultCheckoutSteps from './components/VaultCheckoutSteps.vue'
 import { usePayment } from '../../composables/usePayment'
-import PaymentProtectionDialog from '../../components/payment/PaymentProtectionDialog.vue'
 
 const { t } = useI18n()
 
@@ -282,6 +280,6 @@ const {
   paymentWalletPaidDisplay, paymentOnlinePayDisplay, isChannelDisabledForAmount, channelAmountLimitHint, canSubmitPayment,
   formatDate, statusLabel, formatMoney, hasDiscountAmount, formatDiscountMoney, getLocalizedText, orderItemSkuText, fulfillmentTypeLabelText,
   handleCopyPayLink, handleCopyWalletAddress, handleOpenPayLink, restoreCachedPayment, handleChangePaymentMethod,
-  handlePayment, protectionOpen, protectionStep, protectionTotal, protectionError, cancelProtection, retryProtection, handleGuestAuthSubmit, handleRefresh,
+  handlePayment, handleGuestAuthSubmit, handleRefresh,
 } = usePayment()
 </script>

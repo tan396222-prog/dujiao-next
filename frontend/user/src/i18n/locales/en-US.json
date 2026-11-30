@@ -1808,20 +1808,7 @@
     "authClear": "Clear saved info"
   },
   "paymentProtection": {
-    "title": "Checkout check",
-    "waiting": "Checking, please wait",
-    "step": "Step {current} of {total}",
-    "done": "Done",
-    "cancel": "Cancel",
-    "retry": "Retry",
-    "limited": "This source cannot place an order right now",
-    "failed": "The check did not finish, so no order was created",
-    "steps": {
-      "1": "Review this order",
-      "2": "Confirm the source and environment mark with this site",
-      "3": "Let the server check stock, discounts, balance, and risk",
-      "4": "Create the payment request and open checkout"
-    }
+    "limited": "This source cannot place an order right now"
   },
   "feed": {
     "title": "News",

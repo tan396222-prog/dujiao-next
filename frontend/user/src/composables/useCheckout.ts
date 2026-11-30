@@ -69,10 +69,7 @@ export function useCheckout() {
   const couponCode = ref('')
   const normalizedCouponCode = computed(() => couponCode.value.trim())
   const submitting = ref(false)
-  const protectionOpen = ref(false)
-  const protectionStep = ref(1)
-  const protectionError = ref('')
-  let protectionController: AbortController | null = null
+  let submitController: AbortController | null = null
   const error = ref('')
   const preview = ref<any>(null)
   const previewLoading = ref(false)
@@ -875,27 +872,21 @@ export function useCheckout() {
     }
 
     submitting.value = true
-    protectionOpen.value = true
-    protectionError.value = ''
-    protectionStep.value = 1
-    protectionController = new AbortController()
+    submitController = new AbortController()
     try {
       await loadPreviewNow()
-      if (protectionController.signal.aborted) return
+      if (submitController.signal.aborted) return
       if (previewError.value) {
         error.value = previewError.value
-        protectionError.value = previewError.value
         return
       }
-      protectionStep.value = 2
       const precheck = await requestProtection({
         authenticated: userAuthStore.isAuthenticated,
         bind: 'checkout',
-        signal: protectionController.signal,
+        signal: submitController.signal,
       })
       if (precheck.banned) {
-        protectionError.value = t('paymentProtection.limited')
-        error.value = protectionError.value
+        error.value = t('paymentProtection.limited')
         return
       }
 
@@ -904,11 +895,10 @@ export function useCheckout() {
         channel_id: requiresOnlineChannel.value ? (selectedChannelId.value || undefined) : undefined,
         use_balance: useBalance.value,
       }
-      const requestOptions = { headers: protectionHeaders(precheck.token), signal: protectionController.signal }
+      const requestOptions = { headers: protectionHeaders(precheck.token), signal: submitController.signal }
 
       let responseData: any
 
-      protectionStep.value = 3
       if (userAuthStore.isAuthenticated) {
         const response = await userOrderAPI.createAndPay(payload, requestOptions)
         responseData = response.data.data
@@ -941,13 +931,10 @@ export function useCheckout() {
       }
       clearSourceStore()
 
-      protectionStep.value = 4
       await openPaymentPage(placedOrderNo, !userAuthStore.isAuthenticated)
-      protectionOpen.value = false
     } catch (err: any) {
-      if (protectionController?.signal.aborted) return
+      if (submitController?.signal.aborted) return
       error.value = err.message || t('checkout.errors.submitFailed')
-      protectionError.value = error.value
       if (guestCaptchaEnabled.value && captchaProvider.value === 'image') {
         guestImageCaptchaRef.value?.refresh()
       }
@@ -957,20 +944,7 @@ export function useCheckout() {
       }
     } finally {
       submitting.value = false
-      if (!protectionError.value) protectionOpen.value = false
     }
-  }
-
-  const cancelProtection = () => {
-    protectionController?.abort()
-    protectionOpen.value = false
-    protectionError.value = ''
-    submitting.value = false
-  }
-
-  const retryProtection = () => {
-    protectionError.value = ''
-    void handleSubmit()
   }
 
   watch(
@@ -1036,7 +1010,7 @@ export function useCheckout() {
   onUnmounted(() => {
     debouncedLoadPreview.cancel()
     debouncedLoadOrderPaymentChannels.cancel()
-    protectionController?.abort()
+    submitController?.abort()
   })
 
   const cartItemKey = (item: CartItem) => `${item.productId}:${normalizeSkuId(item.skuId)}`
@@ -1280,11 +1254,5 @@ export function useCheckout() {
     submitting,
     canSubmit,
     handleSubmit,
-    protectionOpen,
-    protectionStep,
-    protectionTotal: 4,
-    protectionError,
-    cancelProtection,
-    retryProtection,
   }
 }
