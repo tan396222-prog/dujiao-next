@@ -13,7 +13,7 @@
       </div>
 
       <!-- Loading Skeleton -->
-      <div v-if="loading" class="space-y-6">
+      <div v-if="paymentPageView === 'loading'" class="space-y-6">
         <div class="theme-float rounded-[22px] bg-card p-5 md:p-6 space-y-4">
           <div class="flex items-center justify-between gap-4">
             <div class="space-y-2">
@@ -36,7 +36,7 @@
         </div>
       </div>
 
-      <div v-else-if="showGuestAuthForm"
+      <div v-else-if="paymentPageView === 'guest-form'"
         class="theme-float rounded-[22px] bg-card p-5 md:p-6">
         <h2 class="mb-2 text-[17px] font-bold">{{ t('payment.guestAuthTitle') }}</h2>
         <p class="text-xs text-muted-foreground mb-4">{{ t('payment.guestAuthHint') }}</p>
@@ -57,7 +57,7 @@
       </div>
 
       <EmptyState
-        v-else-if="!order"
+        v-else-if="paymentPageView === 'empty'"
         icon="alert"
         :title="t('payment.orderNotFound')"
         :action-label="t('payment.backToOrders')"
@@ -84,6 +84,14 @@
             </div>
           </div>
 
+          <Alert
+            v-if="paymentAlert"
+            :variant="pageAlertVariant(paymentAlert.level)"
+            :class="['mt-4', pageAlertToneClass(paymentAlert.level)]"
+          >
+            <AlertDescription>{{ paymentAlert.message }}</AlertDescription>
+          </Alert>
+
           <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 space-y-4">
               <div v-if="showQRCode"
@@ -94,6 +102,16 @@
                 </div>
                 <div v-if="qrUsingPayLinkFallback" class="mt-3 text-xs text-muted-foreground">
                   {{ t('payment.qrFallbackHint') }}
+                </div>
+                <div v-if="showPayLink" class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  <Button type="button" variant="default" class="h-11 px-5 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85" @click="handleOpenPayLink">
+                    <ExternalLink class="h-4 w-4" aria-hidden="true" />
+                    {{ t('payment.openPayLink') }}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" class="rounded-full font-semibold" @click="handleCopyPayLink">
+                    <Copy class="h-4 w-4" aria-hidden="true" />
+                    {{ t('payment.copyPayLink') }}
+                  </Button>
                 </div>
                 <div v-if="hasCryptoPaymentDetails" class="mt-4 w-full max-w-xl space-y-2 rounded-2xl bg-card p-3 text-left">
                   <div
@@ -509,7 +527,7 @@ const { t } = useI18n()
 const {
   loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,
   openedPayWindow, cachedPayment, guestAuth, guestAuthError, walletLoading, useBalance,
-  backLink, showGuestAuthForm, walletOnlyPayment, showBalanceOption, configReady, channels,
+  backLink, paymentPageView, walletOnlyPayment, showBalanceOption, configReady, channels,
   selectedChannel, selectedChannelName, cachedChannelName, resultChannelName, interactionLabel,
   paymentResultTitle, paymentGuideTitle, paymentGuideTip, showPayLink, showTelegramPayHint, payLinkOpenedTip,
   cryptoWalletAddress, cryptoPaymentDetails, hasCryptoPaymentDetails, qrUsingPayLinkFallback, showQRCode, qrImageUrl,
